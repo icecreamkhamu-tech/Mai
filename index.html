@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messenger</title>
+<style>
+body { font-family: Arial; background:#f0f0f0; margin:0; padding:0; }
+header { background:#4CAF50; padding:10px; color:white; text-align:center; }
+#searchBox { width:calc(100% - 20px); margin:10px; padding:10px; border-radius:5px; border:1px solid #ccc; }
+#userList, #chatArea { padding:10px; }
+.user { padding:10px; background:white; margin-bottom:5px; border-radius:5px; cursor:pointer; }
+.user:hover { background:#ddd; }
+#chatArea { background:white; height:400px; overflow-y:auto; }
+.message { padding:8px; border-radius:5px; margin-bottom:5px; }
+.sent { background:#DCF8C6; text-align:right; }
+.received { background:#eee; text-align:left; }
+input[type=text] { width:80%; padding:10px; margin:10px 0; border-radius:5px; border:1px solid #ccc; }
+button { padding:10px; background:#4CAF50; color:white; border:none; border-radius:5px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<header>Messenger</header>
+<input type="text" id="searchBox" placeholder="Search by name or mobile number" oninput="searchUsers()">
+<div id="userList"></div>
+<div id="chatArea"></div>
+<input type="text" id="messageInput" placeholder="Type your message...">
+<button onclick="sendMessage()">Send</button>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDA3y67A-d77q1zwh5_GHtYundQyudvbdc",
+    authDomain: "freefire-7f9b7.firebaseapp.com",
+    projectId: "freefire-7f9b7",
+    storageBucket: "freefire-7f9b7.appspot.com",
+    messagingSenderId: "69091172437",
+    appId: "1:69091172437:web:fd82e4ded5d5252bf4b4dc",
+    measurementId: "G-8T21K8TEN0"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let selectedUser = null;
+
+onAuthStateChanged(auth, user => {
+    if(user){
+        currentUser = user;
+        loadConversationHistory();
+    } else {
+        window.location.href = "login.html";
+    }
+});
+
+async function searchUsers(){
+    const searchValue = document.getElementById("searchBox").value;
+    const userListDiv = document.getElementById("userList");
+    userListDiv.innerHTML = "";
+
+    if(searchValue.trim() === "") return;
+
+    const q = query(collection(db, "users"), where("name", ">=", searchValue), where("name", "<=", searchValue + "\uf8ff"));
+    const querySnapshot = await getDocs(q);
+    querySnapshot.forEach(doc => {
+        const userDiv = document.createElement("div");
+        userDiv.textContent = doc.data().name + " (" + doc.data().mobileNumber + ")";
+        userDiv.classList.add("user");
+        userDiv.onclick = () => openChat(doc.id, doc.data().name);
+        userListDiv.appendChild(userDiv);
+    });
+}
+
+async function openChat(userId, userName){
+    selectedUser = userId;
+    document.getElementById("chatArea").innerHTML = "<h3>Chat with " + userName + "</h3>";
+}
+
+async function sendMessage(){
+    const messageInput = document.getElementById("messageInput");
+    const text = messageInput.value.trim();
+    if(!text || !selectedUser) return;
+
+    await addDoc(collection(db, "chats", currentUser.uid + "_" + selectedUser, "messages"), {
+        senderId: currentUser.uid,
+        message: text,
+        timestamp: serverTimestamp()
+    });
+
+    messageInput.value = "";
+}
+</script>
+
+</body>
+</html>
