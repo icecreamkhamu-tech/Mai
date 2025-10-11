@@ -74,7 +74,6 @@ input:focus {
   color: #777;
 }
 
-/* ✅ Normal Date Input — no shadow, same as others */
 .date-box {
   position: relative;
 }
@@ -174,7 +173,7 @@ footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
+  padding: 8px;
   background: #ff416c;
   color: white;
   box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -192,21 +191,190 @@ footer {
   white-space: nowrap;
 }
 
-.messenger-logout-button {
+/* Three Lines Menu Button */
+.menu-button {
   background: none;
   border: none;
   color: white;
-  font-size: 16px;
+  font-size: 24px;
   cursor: pointer;
-  padding: 10px 16px;
-  border-radius: 20px;
+  padding: 6px;
+  border-radius: 6px;
   transition: background 0.3s;
-  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-left: auto;
+  width: 25px;
+  height: 25px;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-button:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.menu-line {
+  width: 20px;
+  height: 5px;
+  background: white;
+  border-radius: 1px;
+}
+
+/* Side Menu */
+.side-menu {
+  position: fixed;
+  top: 0;
+  right: -320px;
+  width: 300px;
+  height: 100%;
+  background: white;
+  box-shadow: -2px 0 15px rgba(0,0,0,0.1);
+  transition: right 0.3s ease;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+}
+
+.side-menu.active {
+  right: 0;
+}
+
+.side-menu-header {
+  background: #ff416c;
+  color: white;
+  padding: 20px;
+  text-align: center;
+  position: relative;
+}
+
+.side-menu-header h2 {
+  margin: 0;
+  font-size: 18px;
   font-weight: 600;
 }
 
-.messenger-logout-button:hover {
+.close-menu {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 20px;
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: background 0.3s;
+  width: 25px;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-menu:hover {
   background: rgba(255,255,255,0.2);
+}
+
+.profile-section {
+  padding: 30px 20px;
+  text-align: center;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.profile-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #ff416c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 15px;
+  font-size: 28px;
+  font-weight: bold;
+  color: white;
+  border: 3px solid #ff416c;
+}
+
+.profile-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+}
+
+.profile-email {
+  font-size: 14px;
+  color: #666;
+}
+
+.info-section {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.info-box {
+  background: #f8f9fa;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 12px;
+}
+
+.info-label {
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.info-value {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
+
+.logout-section {
+  padding: 20px;
+  border-top: 1px solid #e5e5e5;
+}
+
+.logout-button {
+  width: 100%;
+  padding: 12px;
+  background: #ff416c;
+  border: none;
+  color: white;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.logout-button:hover {
+  background: #e13e5f;
+}
+
+.menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 999;
+  display: none;
+}
+
+.menu-overlay.active {
+  display: block;
 }
 
 /* Search Box */
@@ -336,20 +504,6 @@ footer {
   text-overflow: ellipsis;
 }
 
-.messenger-unread-badge {
-  background-color: #ff416c;
-  color: white;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  margin-left: 8px;
-  flex-shrink: 0;
-}
-
 /* Chat View Styles */
 .messenger-chat-view {
   position: absolute;
@@ -372,6 +526,7 @@ footer {
 .messenger-chat-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 16px;
   background: #ff416c;
   color: white;
@@ -384,14 +539,16 @@ footer {
   color: white;
   font-size: 16px;
   cursor: pointer;
-  margin-right: 12px;
-  padding: 10px 14px;
+  padding: 8px 16px;
   border-radius: 12px;
   transition: all 0.3s;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 600;
+  width: auto;
+  min-width: 60px;
+  border: 1px solid rgba(255,255,255,0.3);
 }
 
 .chat-back-button:hover {
@@ -399,23 +556,35 @@ footer {
   transform: translateX(-2px);
 }
 
-.messenger-chat-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #ff416c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 12px;
-  font-weight: bold;
-  color: white;
+.messenger-chat-recipient-name {
+  font-weight: 700;
+  font-size: 17px;
+  background: rgba(255,255,255,0.15);
+  padding: 10px 20px;
+  border-radius: 25px;
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  backdrop-filter: blur(10px);
+  text-align: center;
+  min-width: 120px;
+  letter-spacing: 0.5px;
+  position: relative;
+  overflow: hidden;
 }
 
-.messenger-chat-recipient-name {
-  font-weight: 600;
-  font-size: 16px;
-  flex: 1;
+.messenger-chat-recipient-name::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.5s;
+}
+
+.messenger-chat-recipient-name:hover::before {
+  left: 100%;
 }
 
 .messenger-chat-messages {
@@ -497,9 +666,9 @@ footer {
   background: #ff416c;
   color: white;
   border: none;
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
+  border-radius: 20px;
+  width: 60px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -565,14 +734,20 @@ footer {
     font-size: 18px;
   }
   
-  .messenger-logout-button {
-    font-size: 14px;
-    padding: 8px 12px;
+  .side-menu {
+    width: 280px;
   }
   
   .chat-back-button {
-    padding: 8px 12px;
+    padding: 6px 12px;
     font-size: 14px;
+    min-width: 50px;
+  }
+  
+  .messenger-chat-recipient-name {
+    font-size: 15px;
+    padding: 8px 16px;
+    min-width: 100px;
   }
 }
 </style>
@@ -622,12 +797,16 @@ footer {
 
 <!-- Messenger Interface -->
 <div class="messenger-container" id="messengerContainer">
-  <!-- Header with website name and logout -->
+  <!-- Header with website name and menu button -->
   <div class="messenger-header">
     <div class="messenger-header-left">
       <h1>🔥 GEN-Z Chat</h1>
     </div>
-    <button class="messenger-logout-button" onclick="logout()">Logout</button>
+    <button class="menu-button" onclick="toggleSideMenu()">
+      <div class="menu-line"></div>
+      <div class="menu-line"></div>
+      <div class="menu-line"></div>
+    </button>
   </div>
   
   <!-- Search box -->
@@ -648,8 +827,7 @@ footer {
   <!-- Chat View -->
   <div class="messenger-chat-view" id="messengerChatView">
     <div class="messenger-chat-header">
-      <button class="chat-back-button" onclick="closeChat()">← Back</button>
-      <div class="messenger-chat-avatar" id="messengerChatAvatar">U</div>
+      <button class="chat-back-button" onclick="goBackToInbox()">← Back</button>
       <div class="messenger-chat-recipient-name" id="messengerChatRecipientName">User</div>
     </div>
     
@@ -659,8 +837,49 @@ footer {
     
     <div class="messenger-chat-input-container">
       <input type="text" class="messenger-chat-input" id="messengerChatInput" placeholder="Type a message...">
-      <button class="messenger-send-button" id="messengerSendButton">↑</button>
+      <button class="messenger-send-button" id="messengerSendButton">send</button>
     </div>
+  </div>
+</div>
+
+<!-- Side Menu -->
+<div class="menu-overlay" id="menuOverlay" onclick="toggleSideMenu()"></div>
+<div class="side-menu" id="sideMenu">
+  <div class="side-menu-header">
+    <button class="close-menu" onclick="toggleSideMenu()">×</button>
+    <h2>My Profile</h2>
+  </div>
+  
+  <div class="profile-section">
+    <div class="profile-avatar" id="profileAvatar">U</div>
+    <div class="profile-name" id="profileName">User Name</div>
+    <div class="profile-email" id="profileEmail">user@example.com</div>
+  </div>
+  
+  <div class="info-section">
+    <div class="info-box">
+      <div class="info-label">Mobile Number</div>
+      <div class="info-value" id="profileMobile">+880 1234 567890</div>
+    </div>
+    
+    <div class="info-box">
+      <div class="info-label">Email Address</div>
+      <div class="info-value" id="profileEmailInfo">user@example.com</div>
+    </div>
+    
+    <div class="info-box">
+      <div class="info-label">Date of Birth</div>
+      <div class="info-value" id="profileDOB">January 1, 2000</div>
+    </div>
+    
+    <div class="info-box">
+      <div class="info-label">Account Created</div>
+      <div class="info-value" id="profileCreated">January 1, 2024</div>
+    </div>
+  </div>
+  
+  <div class="logout-section">
+    <button class="logout-button" onclick="logout()">Logout</button>
   </div>
 </div>
 
@@ -710,6 +929,7 @@ let currentUser = null;
 let currentChatUser = null;
 let allUsers = [];
 let searchTimeout = null;
+let userProfileData = null;
 
 // Check auth state
 onAuthStateChanged(auth, (user) => {
@@ -724,6 +944,14 @@ onAuthStateChanged(auth, (user) => {
     console.log("User logged out");
   }
 });
+
+// Side Menu Functions
+window.toggleSideMenu = function() {
+  const sideMenu = document.getElementById('sideMenu');
+  const menuOverlay = document.getElementById('menuOverlay');
+  sideMenu.classList.toggle('active');
+  menuOverlay.classList.toggle('active');
+}
 
 window.showPage = function(pageId) {
   document.getElementById('loginPage').style.display = 'none';
@@ -794,11 +1022,46 @@ async function loadUserData() {
   try {
     const userDoc = await getDoc(doc(db, "users", currentUser.uid));
     if (userDoc.exists()) {
-      const userData = userDoc.data();
-      console.log("User data loaded:", userData.name);
+      userProfileData = userDoc.data();
+      console.log("User data loaded:", userProfileData);
+      updateProfileUI();
     }
   } catch (error) {
     console.error("Error loading user data:", error);
+  }
+}
+
+// Update profile UI in side menu
+function updateProfileUI() {
+  if (!userProfileData) return;
+  
+  // Update avatar with first letter of name
+  document.getElementById('profileAvatar').textContent = userProfileData.name.charAt(0).toUpperCase();
+  
+  // Update profile information
+  document.getElementById('profileName').textContent = userProfileData.name;
+  document.getElementById('profileEmail').textContent = userProfileData.email;
+  document.getElementById('profileEmailInfo').textContent = userProfileData.email;
+  document.getElementById('profileMobile').textContent = userProfileData.mobile;
+  
+  // Format and display date of birth
+  const dob = new Date(userProfileData.dob);
+  document.getElementById('profileDOB').textContent = dob.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+  
+  // Format and display account creation date
+  if (userProfileData.createdAt) {
+    const created = userProfileData.createdAt.toDate();
+    document.getElementById('profileCreated').textContent = created.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  } else {
+    document.getElementById('profileCreated').textContent = 'Recently';
   }
 }
 
@@ -955,7 +1218,7 @@ function loadMessages(conversationId) {
   messagesContainer.innerHTML = '<div class="search-result-item"><span class="loading"></span> Loading messages...</div>';
   
   const messagesRef = collection(db, "conversations", conversationId, "messages");
-  const q = query(messagesRef, orderBy("timestamp", "asc"));
+    const q = query(messagesRef, orderBy("timestamp", "asc"));
   
   onSnapshot(q, (snapshot) => {
     messagesContainer.innerHTML = '';
@@ -1052,12 +1315,11 @@ function addConversationToInbox(conversation, conversationId, otherUserName) {
 // Open chat with a user
 function openChat(user) {
   document.getElementById('messengerChatRecipientName').textContent = user.name;
-  document.getElementById('messengerChatAvatar').textContent = user.name.charAt(0).toUpperCase();
   document.getElementById('messengerChatView').classList.add('active');
 }
 
-// Close chat view and return to main messenger
-function closeChat() {
+// Go back to inbox from chat
+window.goBackToInbox = function() {
   document.getElementById('messengerChatView').classList.remove('active');
   currentChatUser = null;
 }
@@ -1143,11 +1405,14 @@ window.logout = async function() {
   try {
     await signOut(auth);
     document.getElementById('messengerContainer').classList.remove('active');
+    document.getElementById('sideMenu').classList.remove('active');
+    document.getElementById('menuOverlay').classList.remove('active');
     document.querySelector('footer').style.display = 'block';
-    closeChat();
+    goBackToInbox();
     currentUser = null;
     currentChatUser = null;
     allUsers = [];
+    userProfileData = null;
     console.log("User logged out successfully");
   } catch (e) {
     console.error("Logout error:", e);
