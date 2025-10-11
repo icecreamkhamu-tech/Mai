@@ -173,7 +173,7 @@ footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px;
+  padding: 16px;
   background: #ff416c;
   color: white;
   box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -216,8 +216,8 @@ footer {
 }
 
 .menu-line {
-  width: 20px;
-  height: 5px;
+  width: 12px;
+  height: 1.5px;
   background: white;
   border-radius: 1px;
 }
@@ -472,6 +472,110 @@ footer {
   font-weight: bold;
   color: white;
   font-size: 16px;
+  position: relative;
+}
+
+/* Online Status Indicator */
+.online-status {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  background: #4CAF50;
+  border: 2px solid white;
+  border-radius: 50%;
+  display: none;
+}
+
+.online-status.active {
+  display: block;
+}
+
+/* Last Seen Status */
+.last-seen-status {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  font-size: 9px;
+  padding: 1px 3px;
+  border-radius: 8px;
+  border: 1px solid white;
+  display: none;
+}
+
+.last-seen-status.active {
+  display: block;
+}
+
+/* Search result avatar with online status */
+.search-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ff416c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+  font-weight: bold;
+  color: white;
+  font-size: 14px;
+  position: relative;
+}
+
+/* Chat header online status */
+.chat-online-status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #4CAF50;
+  border-radius: 50%;
+  margin-right: 8px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(76, 175, 80, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+  }
+}
+
+/* Chat header last seen */
+.chat-last-seen {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-left: 8px;
+  font-weight: 400;
+}
+
+/* Typing Indicator */
+.typing-indicator {
+  font-size: 11px;
+  color: #666;
+  font-style: italic;
+  margin-top: 2px;
+  height: 14px;
+}
+
+.typing-indicator span {
+  animation: typing 1.5s infinite;
+}
+
+@keyframes typing {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.3; }
 }
 
 .messenger-conversation-info {
@@ -570,6 +674,9 @@ footer {
   letter-spacing: 0.5px;
   position: relative;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .messenger-chat-recipient-name::before {
@@ -666,9 +773,9 @@ footer {
   background: #ff416c;
   color: white;
   border: none;
-  border-radius: 20px;
-  width: 60px;
-  height: 36px;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -749,6 +856,11 @@ footer {
     padding: 8px 16px;
     min-width: 100px;
   }
+  
+  .last-seen-status {
+    font-size: 8px;
+    padding: 1px 2px;
+  }
 }
 </style>
 </head>
@@ -828,7 +940,11 @@ footer {
   <div class="messenger-chat-view" id="messengerChatView">
     <div class="messenger-chat-header">
       <button class="chat-back-button" onclick="goBackToInbox()">← Back</button>
-      <div class="messenger-chat-recipient-name" id="messengerChatRecipientName">User</div>
+      <div class="messenger-chat-recipient-name" id="messengerChatRecipientName">
+        <span class="chat-online-status" id="chatOnlineStatus" style="display: none;"></span>
+        <span id="chatUserName">User</span>
+        <span class="chat-last-seen" id="chatLastSeen"></span>
+      </div>
     </div>
     
     <div class="messenger-chat-messages" id="messengerChatMessages">
@@ -837,7 +953,7 @@ footer {
     
     <div class="messenger-chat-input-container">
       <input type="text" class="messenger-chat-input" id="messengerChatInput" placeholder="Type a message...">
-      <button class="messenger-send-button" id="messengerSendButton">send</button>
+      <button class="messenger-send-button" id="messengerSendButton">↑</button>
     </div>
   </div>
 </div>
@@ -908,7 +1024,9 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-  updateDoc
+  updateDoc,
+  deleteDoc,
+  deleteField
 } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -930,17 +1048,23 @@ let currentChatUser = null;
 let allUsers = [];
 let searchTimeout = null;
 let userProfileData = null;
+let onlineUsers = new Map();
+let typingTimers = new Map();
+let currentConversationId = null;
 
 // Check auth state
 onAuthStateChanged(auth, (user) => {
   if (user) {
     currentUser = user;
     console.log("User logged in:", user.email);
+    setUserOnlineStatus(true);
     loadUserData();
     loadAllUsers();
     showMessenger();
     setupConversationsListener();
+    setupOnlineStatusListener();
   } else {
+    setUserOnlineStatus(false);
     console.log("User logged out");
   }
 });
@@ -1035,16 +1159,12 @@ async function loadUserData() {
 function updateProfileUI() {
   if (!userProfileData) return;
   
-  // Update avatar with first letter of name
   document.getElementById('profileAvatar').textContent = userProfileData.name.charAt(0).toUpperCase();
-  
-  // Update profile information
   document.getElementById('profileName').textContent = userProfileData.name;
   document.getElementById('profileEmail').textContent = userProfileData.email;
   document.getElementById('profileEmailInfo').textContent = userProfileData.email;
   document.getElementById('profileMobile').textContent = userProfileData.mobile;
   
-  // Format and display date of birth
   const dob = new Date(userProfileData.dob);
   document.getElementById('profileDOB').textContent = dob.toLocaleDateString('en-US', {
     year: 'numeric',
@@ -1052,7 +1172,6 @@ function updateProfileUI() {
     day: 'numeric'
   });
   
-  // Format and display account creation date
   if (userProfileData.createdAt) {
     const created = userProfileData.createdAt.toDate();
     document.getElementById('profileCreated').textContent = created.toLocaleDateString('en-US', {
@@ -1065,6 +1184,292 @@ function updateProfileUI() {
   }
 }
 
+// Setup online status listener
+function setupOnlineStatusListener() {
+  const onlineUsersRef = collection(db, "onlineUsers");
+  onSnapshot(onlineUsersRef, (snapshot) => {
+    onlineUsers.clear();
+    snapshot.forEach((doc) => {
+      const userData = doc.data();
+      if (doc.id !== currentUser.uid) {
+        onlineUsers.set(doc.id, userData);
+      }
+    });
+    updateOnlineStatusUI();
+  });
+}
+
+// Set user online/offline status
+function setUserOnlineStatus(isOnline) {
+  if (!currentUser) return;
+  
+  const userRef = doc(db, "onlineUsers", currentUser.uid);
+  
+  if (isOnline) {
+    setDoc(userRef, {
+      uid: currentUser.uid,
+      lastSeen: serverTimestamp(),
+      status: 'online'
+    }).catch(error => {
+      console.error("Error setting online status:", error);
+    });
+  } else {
+    deleteDoc(userRef).catch(error => {
+      console.error("Error setting offline status:", error);
+    });
+  }
+}
+
+// Format last seen time
+function formatLastSeen(lastSeen) {
+  if (!lastSeen) return '';
+  
+  try {
+    const lastSeenDate = lastSeen.toDate();
+    const now = new Date();
+    const diff = now.getTime() - lastSeenDate.getTime();
+    
+    if (diff < 60000) {
+      return 'now';
+    } else if (diff < 3600000) {
+      const minutes = Math.floor(diff / 60000);
+      return `${minutes}m`;
+    } else if (diff < 86400000) {
+      const hours = Math.floor(diff / 3600000);
+      return `${hours}h`;
+    } else {      const days = Math.floor(diff / 86400000);
+      return `${days}d`;
+    }
+  } catch (error) {
+    return '';
+  }
+}
+
+// Update online status UI
+function updateOnlineStatusUI() {
+  const conversations = document.querySelectorAll('.messenger-conversation');
+  conversations.forEach(conversation => {
+    const conversationId = conversation.getAttribute('data-conversation-id');
+    const otherUserId = getOtherUserIdFromConversationId(conversationId);
+    const onlineStatus = conversation.querySelector('.online-status');
+    const lastSeenStatus = conversation.querySelector('.last-seen-status');
+    
+    if (otherUserId) {
+      if (onlineUsers.has(otherUserId)) {
+        // User is online
+        if (onlineStatus) onlineStatus.classList.add('active');
+        if (lastSeenStatus) lastSeenStatus.classList.remove('active');
+      } else {
+        // User is offline - show last seen
+        if (onlineStatus) onlineStatus.classList.remove('active');
+        if (lastSeenStatus) {
+          const userData = onlineUsers.get(otherUserId);
+          const lastSeen = userData ? userData.lastSeen : null;
+          if (lastSeen) {
+            lastSeenStatus.textContent = formatLastSeen(lastSeen);
+            lastSeenStatus.classList.add('active');
+          } else {
+            lastSeenStatus.classList.remove('active');
+          }
+        }
+      }
+    }
+  });
+  
+  // Update search results
+  const searchResults = document.querySelectorAll('.search-result-item');
+  searchResults.forEach(result => {
+    const userId = result.getAttribute('data-user-id');
+    const onlineStatus = result.querySelector('.online-status');
+    const lastSeenStatus = result.querySelector('.last-seen-status');
+    
+    if (userId) {
+      if (onlineUsers.has(userId)) {
+        if (onlineStatus) onlineStatus.classList.add('active');
+        if (lastSeenStatus) lastSeenStatus.classList.remove('active');
+      } else {
+        if (onlineStatus) onlineStatus.classList.remove('active');
+        if (lastSeenStatus) {
+          const userData = onlineUsers.get(userId);
+          const lastSeen = userData ? userData.lastSeen : null;
+          if (lastSeen) {
+            lastSeenStatus.textContent = formatLastSeen(lastSeen);
+            lastSeenStatus.classList.add('active');
+          } else {
+            lastSeenStatus.classList.remove('active');
+          }
+        }
+      }
+    }
+  });
+  
+  // Update current chat user
+  if (currentChatUser) {
+    const chatOnlineStatus = document.getElementById('chatOnlineStatus');
+    const chatLastSeen = document.getElementById('chatLastSeen');
+    
+    if (onlineUsers.has(currentChatUser.uid)) {
+      chatOnlineStatus.style.display = 'inline-block';
+      chatLastSeen.textContent = '';
+    } else {
+      chatOnlineStatus.style.display = 'none';
+      const userData = onlineUsers.get(currentChatUser.uid);
+      const lastSeen = userData ? userData.lastSeen : null;
+      if (lastSeen) {
+        chatLastSeen.textContent = `Last seen ${formatLastSeen(lastSeen)} ago`;
+      } else {
+        chatLastSeen.textContent = '';
+      }
+    }
+  }
+}
+
+// Get other user ID from conversation ID
+function getOtherUserIdFromConversationId(conversationId) {
+  if (!currentUser) return null;
+  const userIds = conversationId.split('_');
+  return userIds.find(uid => uid !== currentUser.uid);
+}
+
+// Setup typing indicator
+function setupTypingIndicator(conversationId) {
+  if (!conversationId) return;
+  
+  const typingRef = doc(db, "typing", conversationId);
+  
+  // Listen for typing events
+  onSnapshot(typingRef, (doc) => {
+    if (doc.exists()) {
+      const typingData = doc.data();
+      const typingUsers = typingData.users || {};
+      
+      // Remove current user from the list
+      delete typingUsers[currentUser.uid];
+      
+      const typingUserIds = Object.keys(typingUsers);
+      
+      if (typingUserIds.length > 0) {
+        showTypingIndicator(conversationId, typingUserIds);
+      } else {
+        hideTypingIndicator(conversationId);
+      }
+    } else {
+      hideTypingIndicator(conversationId);
+    }
+  }, (error) => {
+    console.error("Error in typing listener:", error);
+  });
+}
+
+// Show typing indicator
+function showTypingIndicator(conversationId, typingUserIds) {
+  // Update in inbox
+  const conversationElement = document.querySelector(`[data-conversation-id="${conversationId}"]`);
+  if (conversationElement) {
+    let typingIndicator = conversationElement.querySelector('.typing-indicator');
+    if (!typingIndicator) {
+      typingIndicator = document.createElement('div');
+      typingIndicator.className = 'typing-indicator';
+      conversationElement.querySelector('.messenger-conversation-info').appendChild(typingIndicator);
+    }
+    
+    if (typingUserIds.length === 1) {
+      typingIndicator.innerHTML = '<span>typing...</span>';
+    } else {
+      typingIndicator.innerHTML = `<span>${typingUserIds.length} people typing...</span>`;
+    }
+  }
+  
+  // Update in current chat if open
+  if (currentConversationId === conversationId) {
+    const messagesContainer = document.getElementById('messengerChatMessages');
+    let typingIndicator = messagesContainer.querySelector('.typing-indicator');
+    if (!typingIndicator) {
+      typingIndicator = document.createElement('div');
+      typingIndicator.className = 'typing-indicator messenger-message messenger-received';
+      typingIndicator.innerHTML = '<span>typing...</span>';
+      messagesContainer.appendChild(typingIndicator);
+    }
+    
+    if (typingUserIds.length === 1) {
+      typingIndicator.innerHTML = '<span>typing...</span>';
+    } else {
+      typingIndicator.innerHTML = `<span>${typingUserIds.length} people typing...</span>`;
+    }
+    
+    scrollToBottom();
+  }
+}
+
+// Hide typing indicator
+function hideTypingIndicator(conversationId) {
+  // Remove from inbox
+  const conversationElement = document.querySelector(`[data-conversation-id="${conversationId}"]`);
+  if (conversationElement) {
+    const typingIndicator = conversationElement.querySelector('.typing-indicator');
+    if (typingIndicator) {
+      typingIndicator.remove();
+    }
+  }
+  
+  // Remove from current chat
+  if (currentConversationId === conversationId) {
+    const messagesContainer = document.getElementById('messengerChatMessages');
+    const typingIndicator = messagesContainer.querySelector('.typing-indicator');
+    if (typingIndicator) {
+      typingIndicator.remove();
+    }
+  }
+}
+
+// Handle typing
+function handleTyping(conversationId) {
+  if (!conversationId) return;
+  
+  const typingRef = doc(db, "typing", conversationId);
+  
+  // Clear existing timer
+  if (typingTimers.has(conversationId)) {
+    clearTimeout(typingTimers.get(conversationId));
+  }
+  
+  // Set user as typing
+  setDoc(typingRef, {
+    users: {
+      [currentUser.uid]: serverTimestamp()
+    }
+  }, { merge: true }).catch(error => {
+    console.error("Error setting typing status:", error);
+  });
+  
+  // Set timeout to remove typing status after 1 second of inactivity
+  const timer = setTimeout(() => {
+    stopTyping(conversationId);
+  }, 1000);
+  
+  typingTimers.set(conversationId, timer);
+}
+
+// Stop typing
+function stopTyping(conversationId) {
+  if (!conversationId) return;
+  
+  const typingRef = doc(db, "typing", conversationId);
+  
+  // Remove user from typing
+  updateDoc(typingRef, {
+    [`users.${currentUser.uid}`]: deleteField()
+  }).catch(error => {
+    console.error("Error stopping typing status:", error);
+  });
+  
+  // Clear timer
+  if (typingTimers.has(conversationId)) {
+    clearTimeout(typingTimers.get(conversationId));
+    typingTimers.delete(conversationId);
+  }
+}
+
 // Load all users for search functionality
 async function loadAllUsers() {
   try {
@@ -1074,7 +1479,6 @@ async function loadAllUsers() {
     
     querySnapshot.forEach((doc) => {
       const user = doc.data();
-      // Only show real users (not demo users) and exclude current user
       if (user.uid !== currentUser.uid && !user.uid.startsWith('demo_')) {
         allUsers.push(user);
       }
@@ -1145,9 +1549,19 @@ function searchUsersLocally(searchTerm) {
   filteredUsers.forEach((user) => {
     const resultItem = document.createElement('div');
     resultItem.className = 'search-result-item';
+    resultItem.setAttribute('data-user-id', user.uid);
+    
+    const userData = onlineUsers.get(user.uid);
+    const lastSeen = userData ? userData.lastSeen : null;
+    const isOnline = onlineUsers.has(user.uid);
+    
     resultItem.innerHTML = `
-      <div class="messenger-avatar" style="width: 40px; height: 40px; font-size: 14px;">
+      <div class="search-avatar">
         ${user.name.charAt(0).toUpperCase()}
+        <div class="online-status ${isOnline ? 'active' : ''}"></div>
+        <div class="last-seen-status ${!isOnline && lastSeen ? 'active' : ''}">
+          ${!isOnline && lastSeen ? formatLastSeen(lastSeen) : ''}
+        </div>
       </div>
       <div style="flex: 1;">
         <div style="font-weight: 600;">${user.name}</div>
@@ -1165,10 +1579,25 @@ function searchUsersLocally(searchTerm) {
   });
 }
 
-// Setup message sending
+// Setup message sending with improved typing indicator
 function setupMessageSending() {
-  document.getElementById('messengerSendButton').addEventListener('click', sendMessage);
-  document.getElementById('messengerChatInput').addEventListener('keypress', function(e) {
+  const chatInput = document.getElementById('messengerChatInput');
+  
+  chatInput.addEventListener('input', function() {
+    if (currentConversationId) {
+      if (this.value.trim() !== '') {
+        handleTyping(currentConversationId);
+      } else {
+        stopTyping(currentConversationId);
+      }
+    }
+  });
+  
+  document.getElementById('messengerSendButton').addEventListener('click', function() {
+    sendMessage();
+  });
+  
+  chatInput.addEventListener('keypress', function(e) {
     if (e.key === 'Enter') {
       sendMessage();
     }
@@ -1179,8 +1608,10 @@ function setupMessageSending() {
 async function startConversation(user) {
   const conversationId = generateConversationId(currentUser.uid, user.uid);
   currentChatUser = user;
+  currentConversationId = conversationId;
   openChat(user);
   await loadOrCreateConversation(conversationId, user);
+  setupTypingIndicator(conversationId);
 }
 
 // Generate unique conversation ID
@@ -1218,7 +1649,7 @@ function loadMessages(conversationId) {
   messagesContainer.innerHTML = '<div class="search-result-item"><span class="loading"></span> Loading messages...</div>';
   
   const messagesRef = collection(db, "conversations", conversationId, "messages");
-    const q = query(messagesRef, orderBy("timestamp", "asc"));
+  const q = query(messagesRef, orderBy("timestamp", "asc"));
   
   onSnapshot(q, (snapshot) => {
     messagesContainer.innerHTML = '';
@@ -1282,13 +1713,24 @@ function setupConversationsListener() {
 // Add conversation to inbox
 function addConversationToInbox(conversation, conversationId, otherUserName) {
   const inboxContainer = document.getElementById('inboxContainer');
+  const otherUserId = getOtherUserIdFromConversationId(conversationId);
+  
+  const userData = onlineUsers.get(otherUserId);
+  const lastSeen = userData ? userData.lastSeen : null;
+  const isOnline = onlineUsers.has(otherUserId);
   
   const conversationElement = document.createElement('div');
   conversationElement.className = 'messenger-conversation';
   conversationElement.setAttribute('data-conversation-id', conversationId);
   
   conversationElement.innerHTML = `
-    <div class="messenger-avatar">${otherUserName.charAt(0).toUpperCase()}</div>
+    <div class="messenger-avatar">
+      ${otherUserName.charAt(0).toUpperCase()}
+      <div class="online-status ${isOnline ? 'active' : ''}"></div>
+      <div class="last-seen-status ${!isOnline && lastSeen ? 'active' : ''}">
+        ${!isOnline && lastSeen ? formatLastSeen(lastSeen) : ''}
+      </div>
+    </div>
     <div class="messenger-conversation-info">
       <div class="messenger-conversation-header">
         <span class="messenger-conversation-name">${otherUserName}</span>
@@ -1304,8 +1746,10 @@ function addConversationToInbox(conversation, conversationId, otherUserName) {
     
     if (userDoc.exists()) {
       currentChatUser = userDoc.data();
+      currentConversationId = conversationId;
       openChat(currentChatUser);
       loadMessages(conversationId);
+      setupTypingIndicator(conversationId);
     }
   });
   
@@ -1314,7 +1758,25 @@ function addConversationToInbox(conversation, conversationId, otherUserName) {
 
 // Open chat with a user
 function openChat(user) {
-  document.getElementById('messengerChatRecipientName').textContent = user.name;
+  document.getElementById('chatUserName').textContent = user.name;
+  
+  const chatOnlineStatus = document.getElementById('chatOnlineStatus');
+  const chatLastSeen = document.getElementById('chatLastSeen');
+  
+  if (onlineUsers.has(user.uid)) {
+    chatOnlineStatus.style.display = 'inline-block';
+    chatLastSeen.textContent = '';
+  } else {
+    chatOnlineStatus.style.display = 'none';
+    const userData = onlineUsers.get(user.uid);
+    const lastSeen = userData ? userData.lastSeen : null;
+    if (lastSeen) {
+      chatLastSeen.textContent = `Last seen ${formatLastSeen(lastSeen)} ago`;
+    } else {
+      chatLastSeen.textContent = '';
+    }
+  }
+  
   document.getElementById('messengerChatView').classList.add('active');
 }
 
@@ -1322,6 +1784,7 @@ function openChat(user) {
 window.goBackToInbox = function() {
   document.getElementById('messengerChatView').classList.remove('active');
   currentChatUser = null;
+  currentConversationId = null;
 }
 
 // Add message to chat UI
@@ -1338,33 +1801,35 @@ function addMessageToChat(text, time, sender) {
   document.getElementById('messengerChatMessages').appendChild(messageDiv);
 }
 
-// Send message
+// Send message - FIXED VERSION
 async function sendMessage() {
   const messageText = document.getElementById('messengerChatInput').value.trim();
-  if (messageText === '' || !currentChatUser) return;
-  
-  const conversationId = generateConversationId(currentUser.uid, currentChatUser.uid);
+  if (messageText === '' || !currentChatUser || !currentConversationId) return;
   
   try {
-    // Add message to Firestore
-    await addDoc(collection(db, "conversations", conversationId, "messages"), {
+    // Stop typing first
+    stopTyping(currentConversationId);
+    
+    // Send message
+    await addDoc(collection(db, "conversations", currentConversationId, "messages"), {
       text: messageText,
       senderId: currentUser.uid,
       timestamp: serverTimestamp()
     });
     
     // Update conversation last message
-    await updateDoc(doc(db, "conversations", conversationId), {
+    await updateDoc(doc(db, "conversations", currentConversationId), {
       lastMessage: messageText,
       lastMessageTime: serverTimestamp()
     });
     
-    // Clear input
+    // Clear input immediately
     document.getElementById('messengerChatInput').value = '';
     
   } catch (error) {
     console.error("Error sending message:", error);
-    alert("Error sending message");
+    // Show user-friendly error message
+    alert("Message sending failed. Please check your internet connection and try again.");
   }
 }
 
@@ -1400,9 +1865,28 @@ function scrollToBottom() {
   }, 100);
 }
 
+// Handle page visibility change
+document.addEventListener('visibilitychange', function() {
+  if (currentUser) {
+    if (document.hidden) {
+      setUserOnlineStatus(false);
+    } else {
+      setUserOnlineStatus(true);
+    }
+  }
+});
+
+// Handle page unload
+window.addEventListener('beforeunload', function() {
+  if (currentUser) {
+    setUserOnlineStatus(false);
+  }
+});
+
 // Logout function
 window.logout = async function() {
   try {
+    setUserOnlineStatus(false);
     await signOut(auth);
     document.getElementById('messengerContainer').classList.remove('active');
     document.getElementById('sideMenu').classList.remove('active');
@@ -1411,8 +1895,11 @@ window.logout = async function() {
     goBackToInbox();
     currentUser = null;
     currentChatUser = null;
+    currentConversationId = null;
     allUsers = [];
     userProfileData = null;
+    onlineUsers.clear();
+    typingTimers.clear();
     console.log("User logged out successfully");
   } catch (e) {
     console.error("Logout error:", e);
